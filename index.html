@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>영어회화 연습</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6feb">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--sub:#666;--line:#e3e3e3;--card:#f5f7fa;--pri:#1f6feb;--prifg:#fff;--ok:#1a7f37;--dim:#aaa;--warn:#b35900}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#eee;--sub:#a0a0a0;--line:#30343a;--card:#1c2026;--pri:#4d8dff;--prifg:#fff;--ok:#4ac26b;--dim:#666;--warn:#ffb057}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+button:active{opacity:.6}
+button.pri{background:var(--pri);color:var(--prifg);border-color:var(--pri)}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px 120px}
+h1{font-size:20px;margin:6px 0 12px}
+.hidden{display:none!important}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1;font-weight:600}
+.tabs button.on{background:var(--pri);color:var(--prifg);border-color:var(--pri)}
+.resume{width:100%;font-size:18px;font-weight:700;padding:16px;text-align:left}
+.resume small{display:block;font-weight:400;font-size:13px;opacity:.9;margin-top:4px}
+.unit{display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.unit .t{flex:1;min-width:0}
+.unit .t b{display:block;font-size:16px}
+.unit .t span{font-size:13px;color:var(--sub)}
+.unit .p{font-size:13px;color:var(--sub);white-space:nowrap;text-align:right}
+.unit.ex{opacity:.45}
+.unit.done .p{color:var(--ok)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.box p{margin:0 0 8px;font-size:14px;color:var(--sub)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--pri)}
+/* 연습 화면 */
+.top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.top b{flex:1;font-size:17px;min-width:0}
+.now{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 14px;text-align:center;min-height:150px;display:flex;flex-direction:column;justify-content:center}
+.now .en{font-size:24px;font-weight:700;line-height:1.3}
+.now .ko{font-size:17px;color:var(--sub);margin-top:10px}
+.now .st{font-size:13px;color:var(--pri);margin-top:12px;min-height:18px}
+.ctl{display:flex;gap:8px;margin:12px 0}
+.ctl button{flex:1;font-size:17px;padding:16px 0;font-weight:700}
+.ctl button.play{flex:1.6;font-size:20px}
+.know{width:100%;font-size:17px;font-weight:700;padding:14px;border-color:var(--ok);color:var(--ok)}
+.row{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.row label{font-size:14px;color:var(--sub);width:78px;flex:none}
+.seg{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.seg button{flex:1;padding:9px 4px;font-size:14px;min-width:44px}
+.seg button.on{background:var(--pri);color:var(--prifg);border-color:var(--pri);font-weight:700}
+details{margin:12px 0}
+summary{font-size:15px;font-weight:600;padding:8px 0;cursor:pointer}
+.sent{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.sent .x{flex:1;min-width:0;cursor:pointer}
+.sent .x b{display:block;font-size:15px;font-weight:600}
+.sent .x span{font-size:13px;color:var(--sub)}
+.sent .x em{font-style:normal;font-size:12px;color:var(--dim);margin-left:6px}
+.sent.cur .x b{color:var(--pri)}
+.sent.m .x{opacity:.4;text-decoration:line-through}
+.sent button{flex:none;font-size:13px;padding:8px 10px}
+.msg{color:var(--warn);font-size:14px;margin:8px 0;min-height:20px}
+/* 홈 화면 하단의 재생 중 표시 */
+.mini{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
+.mini .x{flex:1;min-width:0;cursor:pointer}
+.mini .x b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .x span{font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<audio id="au" preload="auto"></audio>
+
+<!-- ───────── 홈 화면 ───────── -->
+<div class="wrap" id="home">
+  <h1>영어회화 연습</h1>
+  <button class="pri resume hidden" id="resume"></button>
+  <div class="tabs">
+    <button id="tabS" data-type="situation">상황별 표현</button>
+    <button id="tabP" data-type="pattern">패턴 영어</button>
+  </div>
+  <div id="units"></div>
+  <div class="box">
+    <p id="offInfo">음성을 미리 내려받아 두면 인터넷 없이도 연습할 수 있습니다.</p>
+    <button id="offBtn">📥 전체 음성 내려받기</button>
+    <div class="bar hidden" id="offBar"><i></i></div>
+  </div>
+  <div class="box">
+    <p>연습 기록(익숙한 문장·진도·설정)은 이 폰에 자동 저장됩니다. 폰을 바꿀 때는 백업 파일로 옮기세요.</p>
+    <button id="expBtn">기록 백업</button>
+    <button id="impBtn">기록 복원</button>
+    <input type="file" id="impFile" accept="application/json,.json" class="hidden">
+  </div>
+</div>
+
+<!-- ───────── 연습 화면 ───────── -->
+<div class="wrap hidden" id="player">
+  <div class="top">
+    <button id="back">← 목록</button>
+    <b id="uTitle"></b>
+  </div>
+  <div class="now">
+    <div class="en" id="nEn"></div>
+    <div class="ko" id="nKo"></div>
+    <div class="st" id="nSt"></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="ctl">
+    <button id="prev">⏮ 이전</button>
+    <button id="play" class="pri play">▶ 시작</button>
+    <button id="next">다음 ⏭</button>
+  </div>
+  <button class="know" id="know">✓ 익숙해요 — 이 문장 제외</button>
+
+  <div class="row" style="margin-top:16px">
+    <label>반복 횟수</label>
+    <div class="seg" id="segRepeat"></div>
+  </div>
+
+  <details id="setBox">
+    <summary>⚙ 재생 설정</summary>
+    <div class="row"><label>재생 순서</label><div class="seg" id="segMode"></div></div>
+    <div class="row"><label>따라할 시간</label><div class="seg" id="segGap"></div></div>
+    <div class="row"><label>영어 속도</label><div class="seg" id="segRate"></div></div>
+    <div class="row"><label>단원이 끝나면</label><div class="seg" id="segEnd"></div></div>
+  </details>
+
+  <details open>
+    <summary id="listSum">문장 목록</summary>
+    <div class="row">
+      <button id="uEx"></button>
+      <button id="uReset">이 단원 제외 모두 되돌리기</button>
+    </div>
+    <div id="sents"></div>
+  </details>
+</div>
+
+<div class="mini hidden" id="mini">
+  <div class="x" id="miniOpen"><b id="miniEn"></b><span id="miniU"></span></div>
+  <button id="miniPlay" class="pri">⏸</button>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const A = $('au');
+
+/* ══════════ 저장되는 상태 ══════════
+   set  : 재생 설정
+   mast : 익숙해서 제외한 문장  { "단원id|영어문장": 1 }
+   exU  : 통째로 제외한 단원     { 단원id: 1 }
+   cnt  : 문장별 연습 횟수        { "단원id|영어문장": n }
+   last : 단원별 마지막 위치       { 단원id: 문장번호 }
+   pos  : 마지막으로 연습한 단원   { unit: 단원id }
+   tab  : 마지막으로 본 탭 */
+const LS_KEY = 'engapp.v1';
+const DEFAULTS = { set: { repeat: 3, mode: 'ko-en', gap: 1.3, rate: 1, end: 'next' },
+                   mast: {}, exU: {}, cnt: {}, last: {}, pos: { unit: null }, tab: 'situation' };
+function loadState() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) {}
+  const out = Object.assign({}, DEFAULTS, s);
+  out.set = Object.assign({}, DEFAULTS.set, s.set || {});
+  for (const k of ['mast', 'exU', 'cnt', 'last', 'pos']) if (!out[k] || typeof out[k] !== 'object') out[k] = Object.assign({}, DEFAULTS[k]);
+  return out;
+}
+let S = loadState();
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ══════════ 데이터 ══════════ */
+let UNITS = [];          // catalog.json 의 단원 목록
+let TOTAL_BYTES = 0;
+const key = (u, it) => u.id + '|' + it.en;
+const isMast = (u, i) => !!S.mast[key(u, u.items[i])];
+const mastCount = u => u.items.reduce((n, it) => n + (S.mast[key(u, it)] ? 1 : 0), 0);
+const unitById = id => UNITS.find(u => u.id === id);
+const unitAvailable = u => !S.exU[u.id] && mastCount(u) < u.items.length;
+
+/* ══════════ 음성 묶음 불러오기 ══════════
+   단원 하나의 음성 전체가 파일 하나(pack)에 이어 붙어 있다. 통째로 받아 두고 필요한 구간만 잘라 재생한다. */
+const packs = new Map();   // 단원id → Promise<Blob>
+function getPack(u) {
+  if (!packs.has(u.id)) {
+    const p = fetch(u.pack).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); });
+    p.catch(() => packs.delete(u.id));
+    packs.set(u.id, p);
+    while (packs.size > 3) packs.delete(packs.keys().next().value);
+  }
+  return packs.get(u.id);
+}
+
+/* 따라 말할 시간 = 아주 작은 소리의 무음 파일을 "재생"한다.
+   타이머 대신 소리 재생을 이어가야 화면이 꺼져도 브라우저가 앱을 멈추지 않는다. */
+const silCache = new Map();
+function silenceUrl(secs) {
+  const t = Math.max(0.2, Math.min(30, Math.round(secs * 10) / 10));
+  if (silCache.has(t)) return silCache.get(t);
+  const rate = 8000, n = Math.round(rate * t);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, (i & 1) ? 2 : -2, true);   // 들리지 않는 크기의 신호
+  const url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  silCache.set(t, url);
+  return url;
+}
+
+/* ══════════ 재생 엔진 ══════════
+   문장 하나 = 여러 단계(steps). 한 단계가 끝나면(ended) 다음 단계를 이어 재생한다. */
+let cur = { unit: null, idx: 0 };   // 지금 보고 있는 단원과 문장
+let steps = [], si = 0;             // 현재 문장의 단계 목록과 진행 위치
+let gen = 0;                        // 문장을 건너뛰면 올려서 이전 비동기 작업을 무효화
+let active = false;                 // 사용자가 재생을 원함(일시정지 아님)
+let lastEnDur = 2;                  // 방금 들은 영어 문장 길이(초) → 따라할 시간 계산
+let clipUrl = null;                 // 지금 재생 중인 음성 조각의 주소(끝나면 해제)
+let errStreak = 0;
+
+function buildSteps() {
+  const n = S.set.repeat, rep = [];
+  for (let i = 0; i < n; i++) rep.push({ t: 'en', n: i + 1 }, { t: 'gap', n: i + 1 });
+  if (S.set.mode === 'ko-en') return [{ t: 'ko' }, { t: 'sil', secs: 0.4 }, ...rep];
+  if (S.set.mode === 'en-ko') return [...rep, { t: 'ko' }, { t: 'sil', secs: 0.7 }];
+  return rep;
+}
+
+async function runStep() {
+  const g = gen;
+  if (si >= steps.length) { sentenceDone(); return; }
+  const st = steps[si], u = cur.unit, it = u.items[cur.idx];
+  let url, rate = 1, isClip = false;
+  if (st.t === 'en' || st.t === 'ko') {
+    let blob;
+    try { blob = await getPack(u); }
+    catch (e) {
+      if (g !== gen) return;
+      setMsg('음성을 불러오지 못했습니다. 인터넷에 연결한 뒤 목록 화면에서 "전체 음성 내려받기"를 해 주세요.');
+      setActive(false); return;
+    }
+    if (g !== gen) return;
+    const r = st.t === 'en' ? it.e : it.k;
+    url = URL.createObjectURL(blob.slice(r[0], r[0] + r[1], 'audio/mpeg'));
+    isClip = true;
+    if (st.t === 'en') rate = S.set.rate;
+  } else {
+    url = silenceUrl(st.t === 'gap' ? lastEnDur * S.set.gap + 0.5 : st.secs);
+  }
+  if (clipUrl) URL.revokeObjectURL(clipUrl);
+  clipUrl = isClip ? url : null;
+  A.src = url;
+  A.defaultPlaybackRate = rate;
+  A.playbackRate = rate;
+  showStep(st);
+  try { await A.play(); }
+  catch (e) { if (g === gen && e.name !== 'AbortError') setActive(false); }
+}
+
+A.addEventListener('ended', () => {
+  errStreak = 0;
+  const st = steps[si];
+  if (st && st.t === 'en') lastEnDur = (A.currentTime || A.duration || 2) / (A.playbackRate || 1);
+  si++;
+  runStep();
+});
+A.addEventListener('error', () => {
+  if (!active || !A.getAttribute('src')) return;
+  if (++errStreak >= 4) { setMsg('음성 재생에 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.'); setActive(false); return; }
+  si++; runStep();
+});
+// 전화가 오거나 다른 앱이 소리를 가져가면 브라우저가 스스로 멈춘다 → 화면 표시를 맞춘다
+A.addEventListener('pause', () => { if (!A.ended && active) setActive(false, true); });
+A.addEventListener('play', () => { if (!active) setActive(true, true); });
+
+function setActive(on, fromEvent) {
+  active = on;
+  if (!on && !fromEvent) A.pause();
+  $('play').textContent = on ? '⏸ 일시정지' : '▶ 시작';
+  $('miniPlay').textContent = on ? '⏸' : '▶';
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
+  renderMini();
+}
+
+/* idx 부터 제외되지 않은 첫 문장을 찾아 재생. force=true 면 제외된 문장이라도 그 문장을 재생. */
+function startSentence(idx, force) {
+  const u = cur.unit;
+  let i = idx;
+  if (!force) { while (i < u.items.length && isMast(u, i)) i++; }
+  if (i >= u.items.length) { unitFinished(); return; }
+  gen++;
+  cur.idx = i;
+  S.last[u.id] = i; S.pos.unit = u.id; save();
+  steps = buildSteps(); si = 0;
+  setMsg('');
+  setActive(true, true);
+  renderNow(); markCurrent(); updateMeta();
+  if (i >= u.items.length - 3) preloadNext();
+  runStep();
+}
+
+function sentenceDone() {
+  const u = cur.unit, k = key(u, u.items[cur.idx]);
+  S.cnt[k] = (S.cnt[k] || 0) + 1; save();
+  updateSentRow(cur.idx);
+  startSentence(cur.idx + 1);
+}
+
+/* 단원 끝 → 설정에 따라 같은 단원 반복 또는 다음 단원으로 */
+function nextUnit() {
+  const list = UNITS.filter(u => u.type === cur.unit.type);
+  const at = list.indexOf(cur.unit);
+  for (let k = 1; k <= list.length; k++) {
+    const u = list[(at + k) % list.length];
+    if (unitAvailable(u)) return u;
+  }
+  return null;
+}
+function unitFinished() {
+  const u = cur.unit;
+  const target = (S.set.end === 'loop' && mastCount(u) < u.items.length) ? u : nextUnit();
+  if (!target) {
+    gen++; setActive(false);
+    setMsg('연습할 문장이 남아 있지 않습니다. 제외한 문장을 되돌리거나 다른 단원을 선택하세요.');
+    return;
+  }
+  if (target !== u) { cur.unit = target; renderPlayer(); }
+  startSentence(0);
+}
+function preloadNext() {
+  if (S.set.end === 'loop') return;
+  const n = nextUnit();
+  if (n) getPack(n).catch(() => {});
+}
+
+function goNext() { startSentence(cur.idx + 1); }
+function goPrev() {
+  const u = cur.unit;
+  let i = cur.idx - 1;
+  while (i >= 0 && isMast(u, i)) i--;
+  startSentence(i >= 0 ? i : cur.idx, i < 0);
+}
+function togglePlay() {
+  if (active) { setActive(false); return; }
+  if (steps.length && A.getAttribute('src') && !A.ended && si < steps.length) {
+    setActive(true, true);
+    A.play().catch(() => setActive(false));
+  } else {
+    startSentence(cur.idx);
+  }
+}
+function markKnown() {
+  const u = cur.unit;
+  S.mast[key(u, u.items[cur.idx])] = 1; save();
+  updateSentRow(cur.idx); renderListSummary();
+  if (active) { startSentence(cur.idx + 1); return; }
+  // 멈춘 상태: 재생하지 않고 다음 문장만 화면에 보여준다
+  let i = cur.idx + 1;
+  while (i < u.items.length && isMast(u, i)) i++;
+  if (i < u.items.length) { gen++; steps = []; cur.idx = i; S.last[u.id] = i; save(); renderNow(); markCurrent(); }
+  else setMsg('이 단원의 남은 문장을 모두 제외했습니다.');
+}
+
+/* 잠금화면·블루투스·차량 버튼으로 조작 */
+function updateMeta() {
+  if (!('mediaSession' in navigator)) return;
+  const u = cur.unit, it = u.items[cur.idx];
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: it.en, artist: it.ko, album: u.title,
+    artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
+  });
+}
+if ('mediaSession' in navigator) {
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  h('play', () => { if (!active) togglePlay(); });
+  h('pause', () => { if (active) togglePlay(); });
+  h('nexttrack', goNext);
+  h('previoustrack', goPrev);
+}
+
+/* ══════════ 화면 그리기 ══════════ */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function setMsg(t) { $('msg').textContent = t; }
+
+function renderHome() {
+  $('tabS').classList.toggle('on', S.tab === 'situation');
+  $('tabP').classList.toggle('on', S.tab === 'pattern');
+  const box = $('units'); box.innerHTML = '';
+  for (const u of UNITS.filter(u => u.type === S.tab)) {
+    const m = mastCount(u), n = u.items.length;
+    const d = document.createElement('div');
+    d.className = 'unit' + (S.exU[u.id] ? ' ex' : '') + (m >= n ? ' done' : '');
+    d.innerHTML = `<div class="t"><b>${esc(u.title)}</b><span>${esc(u.titleKo || '')}</span></div>
+      <div class="p">${S.exU[u.id] ? '제외됨<br>' : ''}익숙 ${m}/${n}</div>`;
+    d.onclick = () => openUnit(u);
+    box.appendChild(d);
+  }
+  const ru = unitById(S.pos.unit), rb = $('resume');
+  if (ru && !active) {
+    const i = Math.min(S.last[ru.id] || 0, ru.items.length - 1);
+    rb.innerHTML = `▶ 이어서 연습<small>${esc(ru.title)} · ${i + 1}/${ru.items.length}번째 문장</small>`;
+    rb.classList.remove('hidden');
+    rb.onclick = () => { openUnit(ru); startSentence(cur.idx); };
+  } else rb.classList.add('hidden');
+  renderMini();
+}
+
+function renderMini() {
+  const show = !!cur.unit && !$('home').classList.contains('hidden') && (active || steps.length > 0);
+  $('mini').classList.toggle('hidden', !show);
+  if (show) { $('miniEn').textContent = cur.unit.items[cur.idx].en; $('miniU').textContent = cur.unit.title; }
+}
+
+function openUnit(u) {
+  if (cur.unit !== u) {
+    gen++; steps = []; if (active) setActive(false);
+    cur.unit = u;
+    cur.idx = Math.min(S.last[u.id] || 0, u.items.length - 1);
+  }
+  showView('player');
+  renderPlayer();
+  getPack(u).catch(() => {});
+}
+
+function showView(v) {
+  $('home').classList.toggle('hidden', v !== 'home');
+  $('player').classList.toggle('hidden', v !== 'player');
+  if (v === 'player' && !(history.state && history.state.v === 'player')) history.pushState({ v: 'player' }, '');
+  if (v === 'home') renderHome(); else renderMini();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', () => showView('home'));   // 폰의 뒤로가기 = 목록으로
+
+function renderPlayer() {
+  const u = cur.unit;
+  $('uTitle').textContent = u.title + (u.titleKo ? '  ' + u.titleKo : '');
+  $('uEx').textContent = S.exU[u.id] ? '이 단원 제외 취소' : '이 단원 통째로 제외';
+  const box = $('sents'); box.innerHTML = '';
+  u.items.forEach((it, i) => {
+    const d = document.createElement('div');
+    d.className = 'sent'; d.id = 'sent' + i;
+    d.innerHTML = `<div class="x"></div><button></button>`;
+    d.querySelector('.x').onclick = () => startSentence(i, true);
+    d.querySelector('button').onclick = () => {
+      const k = key(u, it);
+      if (S.mast[k]) delete S.mast[k];
+      else { S.mast[k] = 1; if (i === cur.idx && active) { save(); updateSentRow(i); renderListSummary(); startSentence(i + 1); return; } }
+      save(); updateSentRow(i); renderListSummary();
+    };
+    box.appendChild(d);
+    updateSentRow(i);
+  });
+  renderListSummary(); renderNow(); markCurrent(); renderSettings();
+}
+function updateSentRow(i) {
+  const u = cur.unit, it = u.items[i], d = $('sent' + i);
+  if (!d) return;
+  const m = isMast(u, i), c = S.cnt[key(u, it)] || 0;
+  d.classList.toggle('m', m);
+  d.querySelector('.x').innerHTML = `<b>${esc(it.en)}</b><span>${esc(it.ko)}</span>${c ? `<em>연습 ${c}회</em>` : ''}`;
+  d.querySelector('button').textContent = m ? '되돌리기' : '✓ 제외';
+}
+function renderListSummary() {
+  const u = cur.unit, m = mastCount(u);
+  $('listSum').textContent = `문장 목록 — 전체 ${u.items.length}, 제외(익숙) ${m}, 남음 ${u.items.length - m}`;
+}
+function markCurrent() {
+  document.querySelectorAll('.sent.cur').forEach(e => e.classList.remove('cur'));
+  const d = $('sent' + cur.idx);
+  if (d) d.classList.add('cur');
+}
+function renderNow() {
+  const u = cur.unit, it = u.items[cur.idx];
+  $('nEn').textContent = it.en;
+  $('nKo').textContent = it.ko;
+  $('nSt').textContent = `${cur.idx + 1} / ${u.items.length}` + (isMast(u, cur.idx) ? ' · 제외된 문장' : '');
+}
+function showStep(st) {
+  const u = cur.unit, head = `${cur.idx + 1} / ${u.items.length}`, n = S.set.repeat;
+  const t = st.t === 'en' ? `🔊 듣기 ${st.n}/${n}` : st.t === 'gap' ? `🗣 따라 말하기 ${st.n}/${n}` : st.t === 'ko' ? '뜻' : '';
+  $('nSt').textContent = t ? `${head} · ${t}` : head;
+}
+
+/* 설정 버튼들 */
+function seg(id, opts, get, set) {
+  const box = $(id); box.innerHTML = '';
+  for (const [val, label] of opts) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (get() === val) b.className = 'on';
+    b.onclick = () => { set(val); save(); renderSettings(); };
+    box.appendChild(b);
+  }
+}
+function renderSettings() {
+  seg('segRepeat', [1, 2, 3, 4, 5].map(n => [n, n + '번']), () => S.set.repeat, v => S.set.repeat = v);
+  seg('segMode', [['ko-en', '뜻 → 영어'], ['en-ko', '영어 → 뜻'], ['en', '영어만']], () => S.set.mode, v => S.set.mode = v);
+  seg('segGap', [[1.0, '짧게'], [1.3, '보통'], [1.8, '길게']], () => S.set.gap, v => S.set.gap = v);
+  seg('segRate', [[0.8, '느리게'], [0.9, '조금 느리게'], [1, '보통']], () => S.set.rate, v => S.set.rate = v);
+  seg('segEnd', [['next', '다음 단원으로'], ['loop', '이 단원 반복']], () => S.set.end, v => S.set.end = v);
+}
+
+/* ══════════ 버튼 연결 ══════════ */
+$('play').onclick = togglePlay;
+$('miniPlay').onclick = togglePlay;
+$('next').onclick = goNext;
+$('prev').onclick = goPrev;
+$('know').onclick = markKnown;
+$('back').onclick = () => history.back();
+$('miniOpen').onclick = () => { showView('player'); renderPlayer(); };
+$('tabS').onclick = $('tabP').onclick = e => { S.tab = e.currentTarget.dataset.type; save(); renderHome(); };
+$('uEx').onclick = () => {
+  const u = cur.unit;
+  if (S.exU[u.id]) delete S.exU[u.id]; else S.exU[u.id] = 1;
+  save();
+  $('uEx').textContent = S.exU[u.id] ? '이 단원 제외 취소' : '이 단원 통째로 제외';
+  setMsg(S.exU[u.id] ? '이 단원은 자동으로 넘어갈 때 건너뜁니다. (직접 선택하면 연습할 수 있습니다)' : '');
+};
+$('uReset').onclick = () => {
+  const u = cur.unit;
+  if (!confirm('이 단원에서 제외한 문장을 모두 되돌릴까요?')) return;
+  for (const it of u.items) delete S.mast[key(u, it)];
+  save(); renderPlayer();
+};
+
+/* 오프라인용 전체 내려받기 */
+async function packCache() { return ('caches' in window) ? caches.open('packs') : null; }
+async function refreshOffline() {
+  const c = await packCache();
+  if (!c) { $('offInfo').textContent = '이 브라우저에서는 오프라인 저장을 쓸 수 없습니다.'; $('offBtn').disabled = true; return; }
+  let have = 0;
+  for (const u of UNITS) if (await c.match(u.pack)) have++;
+  const mb = (TOTAL_BYTES / 1e6).toFixed(0);
+  if (have === UNITS.length) { $('offInfo').textContent = `✓ 오프라인 준비 완료 — 모든 음성(${mb}MB)이 폰에 저장되어 있습니다.`; $('offBtn').classList.add('hidden'); }
+  else { $('offInfo').textContent = `음성을 미리 내려받아 두면 인터넷 없이도 연습할 수 있습니다. (저장됨 ${have}/${UNITS.length}단원, 전체 약 ${mb}MB — 와이파이 권장)`; $('offBtn').classList.remove('hidden'); }
+}
+$('offBtn').onclick = async () => {
+  const c = await packCache(); if (!c) return;
+  const btn = $('offBtn'), bar = $('offBar');
+  btn.disabled = true; bar.classList.remove('hidden');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  let done = 0, fail = 0;
+  for (const u of UNITS) {
+    try { if (!(await c.match(u.pack))) await c.add(u.pack); } catch (e) { fail++; }
+    done++;
+    bar.firstElementChild.style.width = (done / UNITS.length * 100) + '%';
+    btn.textContent = `내려받는 중… ${done}/${UNITS.length}`;
+  }
+  // 예전 버전의 음성 묶음은 지운다
+  const valid = new Set(UNITS.map(u => new URL(u.pack, location.href).href));
+  for (const req of await c.keys()) if (!valid.has(req.url)) await c.delete(req);
+  btn.disabled = false; btn.textContent = '📥 전체 음성 내려받기'; bar.classList.add('hidden');
+  if (fail) alert(`${fail}개 단원을 받지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.`);
+  refreshOffline();
+};
+
+/* 기록 백업·복원 */
+$('expBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+  a.download = '영어회화_연습기록_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+};
+$('impBtn').onclick = () => $('impFile').click();
+$('impFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || typeof d !== 'object' || !d.set || !d.mast) throw new Error();
+    if (!confirm('지금 기록을 백업 파일의 내용으로 바꿀까요?')) return;
+    localStorage.setItem(LS_KEY, JSON.stringify(d));
+    location.reload();
+  } catch (err) { alert('연습 기록 백업 파일이 아닙니다.'); }
+  e.target.value = '';
+};
+
+/* ══════════ 시작 ══════════ */
+(async function init() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  try {
+    const cat = await (await fetch('data/catalog.json')).json();
+    UNITS = cat.units; TOTAL_BYTES = cat.totalBytes || 0;
+  } catch (e) {
+    $('units').innerHTML = '<p>문장 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.</p>';
+    return;
+  }
+  if (history.state && history.state.v === 'player') history.replaceState(null, '');
+  renderHome();
+  refreshOffline();
+})();
+</script>
+</body>
+</html>
