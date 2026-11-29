@@ -70,6 +70,7 @@ summary{font-size:15px;font-weight:600;padding:8px 0;cursor:pointer}
 </head>
 <body>
 <audio id="au" preload="auto"></audio>
+<audio id="ka" loop preload="auto"></audio>
 
 <!-- ───────── 홈 화면 ───────── -->
 <div class="wrap" id="home">
@@ -143,7 +144,8 @@ summary{font-size:15px;font-weight:600;padding:8px 0;cursor:pointer}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const A = $('au');
+const A = $('au');   // 문장·뜻·따라할 시간을 차례로 재생하는 플레이어
+const K = $('ka');   // 재생하는 동안 계속 도는 무음 반복 플레이어(화면 꺼짐 대비, 아래 keepAlive 참고)
 
 /* ══════════ 저장되는 상태 ══════════
    set  : 재생 설정
@@ -217,6 +219,21 @@ let active = false;                 // 사용자가 재생을 원함(일시정�
 let lastEnDur = 2;                  // 방금 들은 영어 문장 길이(초) → 따라할 시간 계산
 let clipUrl = null;                 // 지금 재생 중인 음성 조각의 주소(끝나면 해제)
 let errStreak = 0;
+let loading = false;                // 음성 묶음을 받는 중(감시가 끼어들지 않게)
+let lastTick = 0;                   // A 가 마지막으로 움직인 시각(ms)
+let stallTries = 0;                 // 멈춘 재생을 다시 살린 횟수
+
+/* ── 화면이 꺼져도 멈추지 않게 ──
+   문장 조각(A)은 모두 5초보다 짧고, 조각이 끝날 때마다 잠깐 "아무것도 재생 안 하는" 순간이 생긴다.
+   폰 Chrome 은 5초 미만 소리를 "알림음" 취급해서 음악 앱 같은 재생 상태(알림창 재생 표시)를 만들지 않으므로,
+   화면이 꺼진 뒤 그 빈 순간에 앱이 잠들 수 있다 — 특히 할 일이 많은 문장 전환 시점.
+   그래서 재생하는 동안은 30초짜리 무음을 K 에서 계속 반복 재생해 "재생 중" 상태를 끊기지 않게 유지한다. */
+function keepAlive(on) {
+  if (on) {
+    if (!K.getAttribute('src')) K.src = silenceUrl(30);
+    if (K.paused) K.play().catch(() => {});
+  } else if (!K.paused) K.pause();
+}
 
 function buildSteps() {
   const n = S.set.repeat, rep = [];
@@ -231,15 +248,20 @@ async function runStep() {
   if (si >= steps.length) { sentenceDone(); return; }
   const st = steps[si], u = cur.unit, it = u.items[cur.idx];
   let url, rate = 1, isClip = false;
+  loading = false; lastTick = Date.now();
   if (st.t === 'en' || st.t === 'ko') {
     let blob;
+    loading = true;
     try { blob = await getPack(u); }
     catch (e) {
       if (g !== gen) return;
+      loading = false;
       setMsg('음성을 불러오지 못했습니다. 인터넷에 연결한 뒤 목록 화면에서 "전체 음성 내려받기"를 해 주세요.');
       setActive(false); return;
     }
     if (g !== gen) return;
+    loading = false;
+    lastTick = Date.now();
     const r = st.t === 'en' ? it.e : it.k;
     url = URL.createObjectURL(blob.slice(r[0], r[0] + r[1], 'audio/mpeg'));
     isClip = true;
@@ -254,8 +276,23 @@ async function runStep() {
   A.playbackRate = rate;
   showStep(st);
   try { await A.play(); }
-  catch (e) { if (g === gen && e.name !== 'AbortError') setActive(false); }
+  catch (e) {
+    // 화면이 꺼져 있을 때 거부되면 포기하지 않고 아래 감시가 다시 시도한다
+    if (g === gen && e.name !== 'AbortError' && !document.hidden) setActive(false);
+  }
 }
+
+/* 감시: 재생 중인데 A 가 4초 넘게 멈춰 있으면(전환 중 끊김) 그 단계를 다시 재생한다.
+   K 가 계속 돌기 때문에 K 의 timeupdate 를 심장 박동처럼 쓴다. */
+K.addEventListener('timeupdate', () => {
+  if (!active || loading || !A.paused || !steps.length) return;
+  if (Date.now() - lastTick < 4000) return;
+  if (++stallTries > 5) { setMsg('재생이 자꾸 끊겨 멈췄습니다. ▶ 시작을 다시 눌러 주세요.'); setActive(false); return; }
+  if (A.ended) si++;          // 끝났는데 다음으로 못 넘어간 경우
+  runStep();
+});
+A.addEventListener('playing', () => { lastTick = Date.now(); stallTries = 0; });
+A.addEventListener('timeupdate', () => { lastTick = Date.now(); });
 
 A.addEventListener('ended', () => {
   errStreak = 0;
@@ -272,10 +309,14 @@ A.addEventListener('error', () => {
 // 전화가 오거나 다른 앱이 소리를 가져가면 브라우저가 스스로 멈춘다 → 화면 표시를 맞춘다
 A.addEventListener('pause', () => { if (!A.ended && active) setActive(false, true); });
 A.addEventListener('play', () => { if (!active) setActive(true, true); });
+// 전화 등으로 시스템이 K 를 멈춘 경우도 같이 일시정지로 처리
+K.addEventListener('pause', () => { if (active) setActive(false); });
 
 function setActive(on, fromEvent) {
   active = on;
-  if (!on && !fromEvent) A.pause();
+  if (!on) A.pause();
+  keepAlive(on);
+  lastTick = Date.now();
   $('play').textContent = on ? '⏸ 일시정지' : '▶ 시작';
   $('miniPlay').textContent = on ? '⏸' : '▶';
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
